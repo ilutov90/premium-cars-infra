@@ -51,6 +51,7 @@ Sibling repos: `premium-cars-backend` (Spring Boot, port 8080), `premium-cars-fr
 - The owner's preferences: short answers; when a better idea comes up, propose it and ask before writing code; test
   methods named `test{Method}_{DataOrAction}_{ExpectedResult}`, no comments in test classes. Commands written for the
   owner must be exactly what to run: never sample values that look real (keys, tokens), since they are run as written.
+  Whenever a step opens `nano`, say how to save and leave it: `Ctrl+O`, `Enter` to save, `Ctrl+X` to exit.
 - The production server: `/opt/premium-cars/premium-cars-infra`, user `deploy`; its key for GitHub is
   `~/.ssh/github_infra` (`scripts/server-setup.sh`), not `id_ed25519`. Remotes: `origin` = GitHub (the GitHub deploy
   pulls `origin main`), `gitlab` = GitLab (the Cloud Build deploy pulls `gitlab main`). The automatic import runs nightly
