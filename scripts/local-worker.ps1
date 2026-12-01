@@ -6,7 +6,8 @@
 .DESCRIPTION
   1. checks the tools and that the backend and frontend are on origin/main (what production runs);
   2. asks the server (scripts/local-worker-info.sh) for the PostgreSQL and Vault addresses, the backend's AppRole
-     login and settings, and refuses to go on while production still runs the automatic import itself;
+     login and settings, and refuses to go on while production imports a site this laptop would import
+     (-Sources: the sites for this laptop, e.g. GUAZI; empty = all, then production's import must be off);
   3. opens an SSH tunnel to PostgreSQL and Vault (nothing is published on the server);
   4. starts the backend (mvn spring-boot:run, profile worker: no Liquibase, no scheduled posts or other background
      jobs, only the automatic import) and the frontend (npm run dev) in two windows;
@@ -16,6 +17,7 @@
 .EXAMPLE
   .\scripts\local-worker.ps1
   .\scripts\local-worker.ps1 -Server deploy@62.83.40.12
+  .\scripts\local-worker.ps1 -Sources GUAZI      # production keeps AUTO_IMPORT_SOURCES=AUTOWINI,AUTOTRADER_CA
 #>
 param(
     [string]$Server = 'deploy@62.83.40.12',
@@ -23,7 +25,8 @@ param(
     [string]$Backend = (Join-Path $PSScriptRoot '..\..\premium-cars-backend'),
     [string]$Frontend = (Join-Path $PSScriptRoot '..\..\premium-cars-frontend'),
     [int]$DbPort = 15432,
-    [int]$VaultPort = 18200
+    [int]$VaultPort = 18200,
+    [string]$Sources = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,10 +87,24 @@ foreach ($line in $raw) {
     if ($i -gt 0) { $info[$line.Substring(0, $i)] = $line.Substring($i + 1) }
 }
 if ($info.ERROR) { Stop-Here $info.ERROR }
-if ($info.PROD_AUTO_IMPORT -ne 'false') {
-    Stop-Here ("production still runs the automatic import itself. On the server: set AUTO_IMPORT_ENABLED=false in " +
-        "$InfraOnServer/.env.prod, then ./scripts/prod.sh up -d (docs/local-worker.md, step 2).")
+$all = @('GUAZI', 'AUTOWINI', 'AUTOTRADER_CA')
+function Split-Sites([string]$Text) {
+    $sites = @($Text -split ',' | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
+    foreach ($s in $sites) { if ($all -notcontains $s) { Stop-Here "unknown site '$s' (known: $($all -join ', '))" } }
+    if ($sites.Count -eq 0) { return $all } else { return $sites }
 }
+$mine = Split-Sites $Sources
+if ($info.PROD_AUTO_IMPORT -ne 'false') {
+    $theirs = Split-Sites $info.PROD_AUTO_IMPORT_SOURCES
+    $both = @($mine | Where-Object { $theirs -contains $_ })
+    if ($both.Count -gt 0) {
+        Stop-Here ("production imports $($both -join ', ') too (AUTO_IMPORT_SOURCES there: " +
+            "'$($info.PROD_AUTO_IMPORT_SOURCES)', empty = all). On the server set AUTO_IMPORT_SOURCES in " +
+            "$InfraOnServer/.env.prod to the other sites, or AUTO_IMPORT_ENABLED=false, then ./scripts/prod.sh up -d " +
+            "(docs/local-worker.md, step 2).")
+    }
+}
+Write-Host "This laptop imports: $($mine -join ', ')"
 foreach ($key in 'PG_IP', 'VAULT_IP', 'ROLE_ID', 'SECRET_ID') {
     if (-not $info[$key]) { Stop-Here "the server did not give $key" }
 }
@@ -107,6 +124,7 @@ try {
 
     # --- 4. backend and frontend (they inherit these variables; nothing is written to disk) -------------------------
     $env:SPRING_PROFILES_ACTIVE = 'worker'
+    $env:APP_AUTO_IMPORT_SOURCES = ($mine -join ',')
     $env:VAULT_ADDR = "http://127.0.0.1:$VaultPort"
     $env:SPRING_CLOUD_VAULT_APPROLE_ROLEID = $info.ROLE_ID
     $env:SPRING_CLOUD_VAULT_APPROLE_SECRETID = $info.SECRET_ID
