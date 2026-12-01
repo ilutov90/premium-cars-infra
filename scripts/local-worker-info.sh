@@ -2,7 +2,8 @@
 # Run on the production server (as deploy) by scripts/local-worker.ps1 on an admin's laptop: prints, as KEY=value
 # lines, what that laptop's backend needs to run the automatic import against this database (docs/local-worker.md):
 # the PostgreSQL and Vault container addresses (for the SSH tunnel), the backend's AppRole login (read-only on the
-# backend's secrets) and its non-secret settings, and whether production's own import is off. Changes nothing.
+# backend's secrets) and its non-secret settings, and whether production's own import is off or which sites it
+# imports. Changes nothing.
 set -eu
 
 container() {
@@ -26,6 +27,7 @@ echo "VAULT_IP=$(address "$vault")"
 # shellcheck disable=SC2016 # expanded inside the container
 docker exec "$backend" sh -c '
   echo "PROD_AUTO_IMPORT=${APP_AUTO_IMPORT_ENABLED:-true}"
+  echo "PROD_AUTO_IMPORT_SOURCES=${APP_AUTO_IMPORT_SOURCES:-}"
   echo "R2_ENDPOINT=${R2_ENDPOINT:-}"
   echo "R2_BUCKET=${R2_BUCKET:-}"
   echo "R2_PUBLIC_URL=${R2_PUBLIC_URL:-}"

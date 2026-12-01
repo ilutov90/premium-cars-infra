@@ -20,7 +20,9 @@ Sibling repos: `premium-cars-backend` (Spring Boot, port 8080), `premium-cars-fr
 - Keep README.md in sync when ports, versions or start steps change.
 - `AUTO_IMPORT_ENABLED` (`.env.prod`, default true) -> the backend's `APP_AUTO_IMPORT_ENABLED`: false while a laptop runs the
   automatic import against the production database (`scripts/local-worker.ps1` + `scripts/local-worker-info.sh`,
-  `docs/local-worker.md`). Only one of them may run it.
+  `docs/local-worker.md`). Only one of them may import a site: `AUTO_IMPORT_SOURCES` (`.env.prod`, empty = all) ->
+  `APP_AUTO_IMPORT_SOURCES` shares the sites out, e.g. production `AUTOWINI,AUTOTRADER_CA` and the laptop
+  `local-worker.ps1 -Sources GUAZI`; the script refuses a site production imports.
 - `IMPORT_PHOTO_PARALLEL` (4), `IMPORT_PHOTO_PAUSE` (PT0S), `IMPORT_QUEUE_PAUSE` (PT1S) in `.env.prod` -> the backend's
   `app.importer.photo-parallel` / `photo-pause` and `app.auto-import.queue-pause`: the pace of the import queue. The old,
   slow pace (1, PT1S, PT2S) is the way back when autowini refuses the server; `./scripts/prod.sh up -d` applies it.

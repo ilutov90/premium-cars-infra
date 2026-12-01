@@ -5,8 +5,10 @@ Windows laptop instead: the laptop runs the backend (profile `worker`) and the f
 database**, so the sites see the laptop's address. Everything else (the site, scheduled posts, photo moves,
 Liquibase) stays with production.
 
-Only one server may run the automatic import at a time: production is switched off for it first
-(`AUTO_IMPORT_ENABLED=false`), and the laptop script refuses to start until it is.
+Only one server may import a site at a time. Either production gives the laptop the whole import
+(`AUTO_IMPORT_ENABLED=false`), or the sites are shared out: production keeps some (`AUTO_IMPORT_SOURCES`, e.g.
+`AUTOWINI,AUTOTRADER_CA`) and the laptop takes the others (`-Sources GUAZI`). The laptop script refuses to start
+while production imports a site the laptop would import.
 
 ## What protects production
 
@@ -39,9 +41,24 @@ cd /opt/premium-cars/premium-cars-infra && git pull
 
 On the laptop, in each of the three repositories: `git checkout main` and `git pull`.
 
-## 2. Switch production's import off
+## 2. Give the laptop its sites
 
-On the server, as `deploy`, in `/opt/premium-cars/premium-cars-infra`:
+**Only guazi from the laptop** (production keeps autowini and autotrader.ca): on the server, as `deploy`, in
+`/opt/premium-cars/premium-cars-infra`:
+
+```sh
+grep -q '^AUTO_IMPORT_SOURCES=' .env.prod \
+  && sed -i 's/^AUTO_IMPORT_SOURCES=.*/AUTO_IMPORT_SOURCES=AUTOWINI,AUTOTRADER_CA/' .env.prod \
+  || echo 'AUTO_IMPORT_SOURCES=AUTOWINI,AUTOTRADER_CA' >> .env.prod
+./scripts/prod.sh up -d
+./scripts/prod.sh exec backend printenv APP_AUTO_IMPORT_SOURCES     # AUTOWINI,AUTOTRADER_CA
+```
+
+Then start the laptop with `-Sources GUAZI` (step 3). Production's "Автоматичен импорт" page says guazi is imported
+by another server.
+
+**The whole import from the laptop**: switch production's import off instead. On the server, as `deploy`, in
+`/opt/premium-cars/premium-cars-infra`:
 
 ```sh
 grep -q '^AUTO_IMPORT_ENABLED=' .env.prod \
@@ -59,7 +76,7 @@ In PowerShell, in the infra repository:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\local-worker.ps1
+.\scripts\local-worker.ps1 -Sources GUAZI     # only guazi; without -Sources: every site
 ```
 
 It opens the tunnel, starts the backend and the frontend in two windows and waits for the backend (the first start
@@ -68,16 +85,18 @@ downloads Maven dependencies; the first guazi page downloads the headless Chromi
 are production's; "Пусни сега", "Преглед" and the nightly 03:00 run now work from the laptop (keep it on and
 awake). Press Enter in the script's window to stop everything.
 
-Options: `-Server deploy@<IP>`, `-Backend <path>`, `-Frontend <path>` (defaults: the sibling folders).
+Options: `-Sources GUAZI` (the laptop's sites, comma-separated; empty = all), `-Server deploy@<IP>`,
+`-Backend <path>`, `-Frontend <path>` (defaults: the sibling folders).
 
 ## 4. Back to production
 
 When the server's address is no longer blocked (or a new address is set up): stop the laptop script, then on the
-server set `AUTO_IMPORT_ENABLED=true` in `.env.prod` and run `./scripts/prod.sh up -d`.
+server set `AUTO_IMPORT_ENABLED=true` and `AUTO_IMPORT_SOURCES=` (empty = all) in `.env.prod` and run
+`./scripts/prod.sh up -d`.
 
 ## Troubleshooting
 
-- *production still runs the automatic import itself*: step 2 was not done (or `up -d` not run).
+- *production imports … too*: step 2 was not done (or `up -d` not run), or `-Sources` names a site production keeps.
 - *port … is in use*: a local development backend/frontend/database is running; stop it.
 - *the SSH tunnel did not open*: check `ssh deploy@<IP>` works; production must be running.
 - Backend window: `Connection refused` to Vault or PostgreSQL means the tunnel closed: restart the script.
