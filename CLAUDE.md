@@ -87,20 +87,26 @@ is never accepted without review.
 - **Task breakdown.** Review the whole specification first, then break it into small, independently executable tasks.
   Each task has: an ID and title, dependencies (task IDs or "none"), scope (files, modules or services), acceptance
   criteria (verifiable), the expected outcome, the assigned model and a one-line reason for it.
-- **Model selection.** Judge each task's complexity, reasoning, risk and scope, and pick the cheapest model that does
-  it reliably; never default everything to the strongest one.
+- **Model selection.** Evaluate each task's complexity, reasoning requirements, risk and implementation scope. Pick the
+  cheapest model that can do the task reliably. Never default everything to the strongest model.
 
   | Model | Use for |
   |---|---|
-  | Haiku 5.5 | simple, repetitive, well-defined changes: renames, mechanical edits, boilerplate, config tweaks, formatting, simple lookups |
-  | Sonnet 5.5 | standard implementation (the default tier): features, refactoring, tests, moderately complex debugging |
-  | Opus 5.5 | harder work beyond Sonnet that does not need the top tier: tricky multi-module changes, non-trivial debugging, careful design review |
-  | Fable 5.2 | architectural decisions, difficult debugging, ambiguous requirements, complex reasoning, changes with system-wide impact |
+  | **Haiku - latest version** | Simple, repetitive, well-defined changes with minimal reasoning: renames, mechanical edits, boilerplate, config tweaks, formatting, simple lookups. |
+  | **Sonnet - latest version** | Standard implementation: feature development, refactoring, test creation, moderately complex debugging. This is the default tier. |
+  | **Opus - latest version** | Harder work that exceeds Sonnet but does not need the top tier: tricky multi-module changes, non-trivial debugging, careful design review. |
+  | **Fable - latest version** | Architectural decisions, problems Opus has already failed on, ambiguous requirements, and changes with significant system-wide impact. |
 
-  Never use Fable 5.2 for work Sonnet or Opus 5.5 can handle. Escalate only when complexity, risk or failed attempts
-  justify it, and record the reason. Do not retry a failed task on the same model more than once without reassessing.
-  Assign the model where delegation supports it (the `model` parameter of a subagent); otherwise do the work directly
-  to the same quality bar.
+  "Latest version" means the newest one available in the session; use the model alias (`haiku`, `sonnet`, `opus`,
+  `fable`), never a pinned version number.
+
+  Rules:
+  - **Never use Fable for work that latest versions of Sonnet or Opus can handle.**
+  - Escalate to a stronger model only when complexity, risk, or failed attempts justify it. Record the reason for every
+    escalation.
+  - Do not retry a failed task on the same model more than once without reassessing.
+  - Assign work to the chosen model wherever model-specific delegation is supported (for example, the `model` parameter
+    when spawning subagents). If delegation is not supported, do the work directly and still follow the same quality bar.
 - **Plan approval before execution.** Before executing anything, show the owner the complete task breakdown, the model
   per task and why, as a table or list in Bulgarian (identifiers, code and file names in English). Start only after the
   owner has seen it and approves or asks to continue. Tell the owner at once when the plan changes materially (new
