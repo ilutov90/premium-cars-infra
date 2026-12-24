@@ -54,6 +54,9 @@ Sibling repos: `premium-cars-backend` (Spring Boot, port 8080), `premium-cars-fr
   methods named `test{Method}_{DataOrAction}_{ExpectedResult}`, no comments in test classes. Commands written for the
   owner must be exactly what to run: never sample values that look real (keys, tokens), since they are run as written.
   Whenever a step opens `nano`, say how to save and leave it: `Ctrl+O`, `Enter` to save, `Ctrl+X` to exit.
+  When something has to be checked outside the cloud session (a site, the admin panel, the server or his computer), do
+  not ask him for manual checks: write a complete, self-contained English prompt for a Claude Desktop session that does
+  the whole check read-only and reports back what was seen and what was guessed.
 - The production server: `/opt/premium-cars/premium-cars-infra`, user `deploy`; its key for GitHub is
   `~/.ssh/github_infra` (`scripts/server-setup.sh`), not `id_ed25519`. Remotes: `origin` = GitHub (the GitHub deploy
   pulls `origin main`), `gitlab` = GitLab (the Cloud Build deploy pulls `gitlab main`). The automatic import runs nightly
